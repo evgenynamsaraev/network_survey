@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+    {{ block.super }}
+    {% if show_build_graph_button %}
+        <li>
+            <a href="{% url 'admin:surveys_survey_build_graph' survey_id %}"
+               class="button"
+               style="background-color: #4CAF50; color: white; padding: 8px 15px;">
+               Построить граф связей
+            </a>
+        </li>
+    {% endif %}
+{% endblock %}
