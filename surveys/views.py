@@ -3,6 +3,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+
 from .models import Survey, SurveyGraph
 from .serializers import SurveyDetailSerializer, SubmitAnswersSerializer
 
@@ -15,6 +18,34 @@ class SurveyDetailView(APIView):
     GET /api/surveys/<survey_id>/?uuid=<user_uuid>
     """
 
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter(
+                'survey_id',
+                openapi.IN_PATH,
+                description="ID опросника",
+                type=openapi.TYPE_INTEGER,
+                required=True
+            ),
+            openapi.Parameter(
+                'uuid',
+                openapi.IN_QUERY,
+                description="UUID пользователя",
+                type=openapi.TYPE_STRING,
+                required=True
+            ),
+        ],
+        responses={
+            200: openapi.Response(
+                description="Успешный ответ",
+                schema=SurveyDetailSerializer
+            ),
+            400: 'Отсутствует параметр uuid',
+            403: 'Пользователь не имеет доступа к опроснику',
+            404: 'Пользователь или опросник не найдены'
+        },
+        tags=['Опросники']
+    )
     def get(self, request, survey_id):
         user_uuid = request.query_params.get('uuid')
 
@@ -54,6 +85,25 @@ class SubmitAnswersView(APIView):
     POST /api/surveys/submit_answers/
     """
 
+    @swagger_auto_schema(
+        request_body=SubmitAnswersSerializer,
+        responses={
+            201: openapi.Response(
+                description="Ответы успешно сохранены",
+                examples={
+                    "application/json": {
+                        "status": "success",
+                        "message": "3 answers saved successfully",
+                        "answers_count": 3
+                    }
+                }
+            ),
+            400: 'Ошибка валидации',
+            403: 'Нет доступа',
+            404: 'Опросник или пользователь не найден'
+        },
+        tags=['Ответы']
+    )
     def post(self, request):
         serializer = SubmitAnswersSerializer(data=request.data)
 
@@ -71,14 +121,39 @@ class SubmitAnswersView(APIView):
         }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# Добавь в конец файла views.py
-
 class SurveyGraphView(APIView):
     """
     Эндпоинт для получения данных графа опросника
     GET /api/surveys/<survey_id>/graph/
     """
 
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter(
+                'survey_id',
+                openapi.IN_PATH,
+                description="ID опросника",
+                type=openapi.TYPE_INTEGER,
+                required=True
+            ),
+        ],
+        responses={
+            200: openapi.Response(
+                description="Данные графа",
+                examples={
+                    "application/json": {
+                        "status": "success",
+                        "survey_id": 1,
+                        "survey_name": "Опросник",
+                        "graph_data": {},
+                        "image_url": "http://localhost:8000/media/graph.png"
+                    }
+                }
+            ),
+            404: 'Опросник или граф не найден'
+        },
+        tags=['Графы']
+    )
     def get(self, request, survey_id):
         survey = get_object_or_404(Survey, id=survey_id)
 
